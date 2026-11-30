@@ -38,6 +38,19 @@ html.tpd-intro-active {
   overflow: hidden;
 }
 
+/* Pre-paint black cover — only when boot script marks home */
+#tpd-intro-boot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000000;
+}
+
+html.tpd-intro-active #tpd-intro-boot {
+  display: block;
+}
+
 /* Intro: black stage, white logo + text */
 .tpd-intro-brand .tpd-logo {
   --logo-ink: #ffffff;

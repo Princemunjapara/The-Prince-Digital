@@ -1,5 +1,9 @@
+"use client";
+
+import type { MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatedLogo } from "@/components/layout/animated-logo";
 import { cn } from "@/lib/cn";
 import { SITE } from "@/lib/constants";
@@ -21,11 +25,22 @@ export function BrandLogo({
   animated,
 }: BrandLogoProps) {
   const shouldAnimate = animated ?? priority;
+  const pathname = usePathname();
+
+  const goHome = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Already on home → stay put, scroll to top (no soft re-nav / intro).
+    if (pathname === "/") {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    // Otherwise let <Link> do a normal client navigation to `/`.
+  };
 
   return (
     <Link
       id={priority ? "tpd-nav-logo" : undefined}
       href="/"
+      onClick={goHome}
       className={cn(
         "group inline-flex shrink-0 items-center text-foreground",
         className,

@@ -12,9 +12,15 @@ import { AnimatedLogo } from "@/components/layout/animated-logo";
 import { SITE } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 
-const STORAGE_KEY = "tpd-intro-seen";
-
-type Phase = "skip" | "line" | "frame" | "wipe" | "brand" | "dock" | "exit" | "done";
+type Phase =
+  | "pending"
+  | "line"
+  | "frame"
+  | "wipe"
+  | "brand"
+  | "dock"
+  | "exit"
+  | "done";
 
 type IntroContextValue = {
   ready: boolean;
@@ -27,27 +33,22 @@ export function useIntroReady() {
 }
 
 function isHomePath(pathname: string | null) {
-  return pathname === "/";
-}
-
-function hasSeenIntro() {
-  try {
-    return window.sessionStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markIntroSeen() {
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, "1");
-  } catch {
-    // ignore
-  }
+  return pathname === "/" || pathname === "";
 }
 
 function clearBootCover() {
-  document.getElementById("tpd-intro-boot")?.remove();
+  // Never .remove() #tpd-intro-boot — React owns that node; removing it
+  // breaks client navigations with insertBefore NotFoundError.
+  const boot = document.getElementById("tpd-intro-boot");
+  if (boot) {
+    boot.style.opacity = "";
+    boot.style.transition = "";
+  }
+  const navLogo = document.getElementById("tpd-nav-logo");
+  if (navLogo) {
+    navLogo.style.opacity = "";
+    navLogo.style.transition = "";
+  }
   document.documentElement.classList.remove("tpd-intro-active");
   document.body.style.overflow = "";
 }
@@ -57,30 +58,52 @@ type IntroGateProps = {
 };
 
 /**
- * Intro only on first home open in a session.
- * Other routes and logo→home clicks skip the loader.
+ * Intro only on first hard open of Home (`/`).
+ * Soft navigations (navbar logo → home) and other pages skip it.
+ * Hard refresh on `/` always replays the intro.
  */
 export function IntroGate({ children }: IntroGateProps) {
   const pathname = usePathname();
-  const [phase, setPhase] = useState<Phase>("skip");
+  const [phase, setPhase] = useState<Phase>("pending");
   const brandRef = useRef<HTMLDivElement>(null);
   const logoWrapRef = useRef<HTMLDivElement>(null);
-  const startedRef = useRef(false);
+  /** False after first route decision — logo clicks won't replay intro. */
+  const decidedRef = useRef(false);
+  /** True while the intro sequence should keep running (survives Strict Mode remount). */
+  const playingRef = useRef(false);
 
   const playing =
-    phase !== "skip" && phase !== "done";
-  const ready = phase === "done" || phase === "skip";
+    phase === "line" ||
+    phase === "frame" ||
+    phase === "wipe" ||
+    phase === "brand" ||
+    phase === "dock" ||
+    phase === "exit";
+
+  const ready = phase === "done";
 
   useEffect(() => {
     const home = isHomePath(pathname);
 
-    if (!home || hasSeenIntro() || startedRef.current) {
+    // Left home / opened another page → never show intro
+    if (!home) {
+      decidedRef.current = true;
+      playingRef.current = false;
       setPhase("done");
       clearBootCover();
       return;
     }
 
-    startedRef.current = true;
+    // Soft nav back to home after we already finished (or skipped) → no replay
+    if (decidedRef.current && !playingRef.current) {
+      setPhase("done");
+      clearBootCover();
+      return;
+    }
+
+    // First hard open of `/`, or Strict Mode remount mid-intro → (re)start timers
+    decidedRef.current = true;
+    playingRef.current = true;
     setPhase("line");
     document.documentElement.classList.add("tpd-intro-active");
     document.body.style.overflow = "hidden";
@@ -89,7 +112,6 @@ export function IntroGate({ children }: IntroGateProps) {
     if (boot) {
       boot.style.transition = "opacity 0.25s linear";
       boot.style.opacity = "0";
-      window.setTimeout(() => boot.remove(), 280);
     }
 
     const timers = [
@@ -99,8 +121,8 @@ export function IntroGate({ children }: IntroGateProps) {
       window.setTimeout(() => setPhase("dock"), 4800),
       window.setTimeout(() => setPhase("exit"), 6000),
       window.setTimeout(() => {
-        markIntroSeen();
         clearBootCover();
+        playingRef.current = false;
         setPhase("done");
       }, 7200),
     ];
