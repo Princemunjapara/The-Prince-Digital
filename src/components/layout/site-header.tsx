@@ -55,7 +55,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           <Button
-            href="/quote"
+            href="/get-a-quote"
             variant="primary"
             className="hidden h-10 px-4 sm:inline-flex"
           >
@@ -93,7 +93,7 @@ export function SiteHeader() {
             </Link>
           ))}
           <div onClick={() => setOpen(false)}>
-            <Button href="/quote" className="mt-4 w-full">
+            <Button href="/get-a-quote" className="mt-4 w-full">
               Start a Project
             </Button>
           </div>

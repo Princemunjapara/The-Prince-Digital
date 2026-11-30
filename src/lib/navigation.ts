@@ -24,12 +24,12 @@ export const footerNav = {
     { label: "Portfolio", href: "/portfolio" },
     { label: "Case Studies", href: "/case-studies" },
     { label: "Pricing", href: "/pricing" },
-    { label: "Get a Quote", href: "/quote" },
+    { label: "Get a Quote", href: "/get-a-quote" },
   ],
   resources: [
     { label: "Blog", href: "/blog" },
     { label: "Contact", href: "/contact" },
-    { label: "Privacy Policy", href: "/privacy" },
-    { label: "Terms", href: "/terms" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
+    { label: "Terms", href: "/terms-and-conditions" },
   ],
 } as const;

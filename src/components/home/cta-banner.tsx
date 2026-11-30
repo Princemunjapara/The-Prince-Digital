@@ -20,7 +20,7 @@ export function CtaBanner() {
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
               <Button
-                href="/quote"
+                href="/get-a-quote"
                 className="bg-background text-foreground hover:opacity-90"
                 size="lg"
               >

@@ -17,6 +17,8 @@
 
 **Next.js 16 guidance:** Prefer docs under `node_modules/next/dist/docs/`. Avoid unstable `new Date()` during static prerender when Cache Components are enabled.
 
+**Git checkpoint:** `phase1-complete` tag at `36776f9` (before Phase 2 implementation).
+
 ---
 
 ## Architecture (target)
@@ -29,7 +31,8 @@ src/
     providers/            # Theme, Lenis, app shell
     ui/                   # Design-system primitives
     home/                 # Homepage sections
-  lib/                    # constants, cn, demo content, navigation
+    pages/                # Shared internal page templates (Phase 2)
+  lib/                    # constants, cn, demo content, navigation, seo, forms
   hooks/
   generated/prisma/       # Prisma client (Phase 3+)
 prisma/
@@ -62,16 +65,35 @@ public/logo/
 
 ---
 
-## Phase 2 — Remaining Public Pages *(NEXT)*
+## Phase 2 — Remaining Public Pages ✅ COMPLETE
 
-- About, Services (+ `[slug]`), Portfolio (+ `[slug]`), Case Studies, Pricing
-- Blog (+ `[slug]`), Contact, Get a Quote, Privacy, Terms
-- Shared page templates, breadcrumbs, loading skeletons
-- Wire filters/search UI (data still demo until Phase 3)
+- [x] About (`/about`)
+- [x] Services index + detail (`/services`, `/services/[slug]`) — all 18 services
+- [x] Portfolio index + detail (`/portfolio`, `/portfolio/[slug]`) — filters, search, demo labels
+- [x] Case studies index + detail (`/case-studies`, `/case-studies/[slug]`) — no fabricated results
+- [x] Pricing (`/pricing`) — inquiry-based packages
+- [x] Blog index + article (`/blog`, `/blog/[slug]`) — filters, search, sample labels, related
+- [x] Contact (`/contact`) — RHF + Zod inquiry form
+- [x] Get a Quote (`/get-a-quote`) — same form schema, quote intent
+- [x] Privacy Policy (`/privacy-policy`) — draft + legal review notice
+- [x] Terms and Conditions (`/terms-and-conditions`) — draft + legal review notice
+- [x] Custom 404
+- [x] Shared templates: PageHero, Breadcrumbs, PageCta, PageSkeleton, LegalDraftNotice
+- [x] Route `loading.tsx` / root `error.tsx`
+- [x] Page SEO via `createPageMetadata`
+- [x] Nav/footer/CTA hrefs wired (appearance unchanged)
+- [x] Design lock: homepage layout/colors/fonts/intro/logo animations not redesigned
+
+**Verification (2026-11-30):**
+- `npm run lint` ✅ (0 errors)
+- `npm run typecheck` ✅
+- `npm run build` ✅ — 54 static/partial routes generated
+- Homepage design lock preserved (no layout/color/font/intro redesign)
+- Nav/footer appearance unchanged; href targets updated to live Phase 2 routes
 
 ---
 
-## Phase 3 — Database & APIs
+## Phase 3 — Database & APIs *(NEXT — await approval)*
 
 - Full normalized Prisma schema
 - Migrations, seed with clearly marked demo content
@@ -108,7 +130,7 @@ public/logo/
 
 ## Environment Variables
 
-See `.env.example`. Phase 1 only needs optional `NEXT_PUBLIC_WHATSAPP_NUMBER` and `NEXT_PUBLIC_APP_URL`.
+See `.env.example`. Phase 1–2 only need optional `NEXT_PUBLIC_WHATSAPP_NUMBER` and `NEXT_PUBLIC_APP_URL`.
 
 ---
 
@@ -117,3 +139,4 @@ See `.env.example`. Phase 1 only needs optional `NEXT_PUBLIC_WHATSAPP_NUMBER` an
 | Date | Phase | Notes |
 |------|-------|-------|
 | 2026-11-28 | 0 → 1 | Inspected repo; implemented Phase 1; lint/typecheck/build green |
+| 2026-11-30 | 1 → 2 | Public pages, templates, forms, SEO; design lock preserved; awaiting Phase 3 approval |

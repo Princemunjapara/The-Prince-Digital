@@ -80,7 +80,7 @@ export function Hero() {
             <Button href="/portfolio" size="lg">
               Explore Our Work
             </Button>
-            <Button href="/quote" variant="secondary" size="lg">
+            <Button href="/get-a-quote" variant="secondary" size="lg">
               Start a Project
             </Button>
           </motion.div>
