@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useContext,
   useEffect,
   useRef,
@@ -89,14 +90,14 @@ export function IntroGate({ children }: IntroGateProps) {
     if (!home) {
       decidedRef.current = true;
       playingRef.current = false;
-      setPhase("done");
+      startTransition(() => setPhase("done"));
       clearBootCover();
       return;
     }
 
     // Soft nav back to home after we already finished (or skipped) → no replay
     if (decidedRef.current && !playingRef.current) {
-      setPhase("done");
+      startTransition(() => setPhase("done"));
       clearBootCover();
       return;
     }
@@ -104,7 +105,7 @@ export function IntroGate({ children }: IntroGateProps) {
     // First hard open of `/`, or Strict Mode remount mid-intro → (re)start timers
     decidedRef.current = true;
     playingRef.current = true;
-    setPhase("line");
+    startTransition(() => setPhase("line"));
     document.documentElement.classList.add("tpd-intro-active");
     document.body.style.overflow = "hidden";
 

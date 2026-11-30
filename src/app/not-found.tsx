@@ -9,15 +9,15 @@ export default function NotFound() {
           404
         </p>
         <h1 className="mt-4 font-display text-4xl font-medium tracking-tight sm:text-5xl">
-          This page is not here yet.
+          Page not found.
         </h1>
         <p className="mt-5 max-w-lg text-muted">
-          Some public routes arrive in Phase 2. Head home or start a project
-          while we finish the rest of the site.
+          The route you requested does not exist, or the content has moved.
+          Head home or start a project from Get a Quote.
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <Button href="/">Back home</Button>
-          <Button href="/quote" variant="secondary">
+          <Button href="/get-a-quote" variant="secondary">
             Start a Project
           </Button>
         </div>
