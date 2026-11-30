@@ -11,99 +11,74 @@
 |------|--------|
 | Next.js | `16.4.6` with `cacheComponents`, `partialPrefetching`, Turbopack + `@tailwindcss/turbopack` |
 | App dir | `src/app` |
-| Prisma | Prisma 7 schema stub + `prisma7.config.ts`; client output `src/generated/prisma` |
-| Logos | Official files were missing — Phase 1 added monochrome placeholders at `public/logo/*`. Replace with official assets without changing markup paths. |
-| Auth / CMS | Not started |
+| Prisma | Prisma 7 + `@prisma/adapter-pg` · client `src/generated/prisma` · `prisma.config.ts` |
+| Database | PostgreSQL (`DATABASE_URL` TCP). Temporary create-db provisioned for Phase 3 verification — **claim before expiry**. |
+| Auth / CMS | Schema foundations only — Phase 4 |
 
-**Next.js 16 guidance:** Prefer docs under `node_modules/next/dist/docs/`. Avoid unstable `new Date()` during static prerender when Cache Components are enabled.
-
-**Git checkpoint:** `phase1-complete` tag at `36776f9` (before Phase 2 implementation).
+**Git checkpoints:** `phase1-complete`, `phase2-complete`
 
 ---
 
-## Architecture (target)
+## Architecture
 
 ```
 src/
-  app/                    # App Router (public, admin, client, api)
+  app/                    # Pages + /api/*
   components/
-    layout/               # Header, footer, logo, theme
-    providers/            # Theme, Lenis, app shell
-    ui/                   # Design-system primitives
-    home/                 # Homepage sections
-    pages/                # Shared internal page templates (Phase 2)
-  lib/                    # constants, cn, demo content, navigation, seo, forms
-  hooks/
-  generated/prisma/       # Prisma client (Phase 3+)
+    layout/ pages/ ui/ home/ providers/
+  lib/
+    server/               # db, env, content, inquiries, rate-limit, security, api
+    content.ts / forms.ts / seo.ts
+  generated/prisma/       # generated client (gitignored)
 prisma/
-public/logo/
+  schema.prisma
+  migrations/
+  seed.ts
 ```
-
-**Design tokens:** `#000000` · `#FFFFFF` · `#F5F5F5` · `#080808` · Space Grotesk (display) · Inter (body) · class-based light/dark.
 
 ---
 
 ## Phase 1 — Foundation + Homepage ✅ COMPLETE
 
-- [x] Inspect project & dependency versions
-- [x] `PLAN.md`
-- [x] Design system: CSS variables, Tailwind `@theme`, fonts, light/dark
-- [x] Reusable UI: Container, Button, SectionHeading, Reveal, DemoBadge
-- [x] Providers: ThemeProvider, SmoothScroll (Lenis), reduced-motion respect
-- [x] Navigation + Footer (logo from `/logo/*`, theme toggle)
-- [x] Homepage sections 1–15 (editorial, monochrome, demo portfolio marked)
-- [x] Subtle lazy-loaded R3F accent in hero (skipped on low-end / reduced-motion)
-- [x] Motion + GSAP ScrollTrigger (accessible)
-- [x] Brand placeholder logos + favicon path
-- [x] `.env.example` (documented secrets, no real credentials)
-- [x] Lint + typecheck + build green
-
-**Verification (2026-11-28):**
-- `npm run lint` ✅
-- `npm run typecheck` ✅
-- `npm run build` ✅
+Verified earlier. Design lock in effect.
 
 ---
 
 ## Phase 2 — Remaining Public Pages ✅ COMPLETE
 
-- [x] About (`/about`)
-- [x] Services index + detail (`/services`, `/services/[slug]`) — all 18 services
-- [x] Portfolio index + detail (`/portfolio`, `/portfolio/[slug]`) — filters, search, demo labels
-- [x] Case studies index + detail (`/case-studies`, `/case-studies/[slug]`) — no fabricated results
-- [x] Pricing (`/pricing`) — inquiry-based packages
-- [x] Blog index + article (`/blog`, `/blog/[slug]`) — filters, search, sample labels, related
-- [x] Contact (`/contact`) — RHF + Zod inquiry form
-- [x] Get a Quote (`/get-a-quote`) — same form schema, quote intent
-- [x] Privacy Policy (`/privacy-policy`) — draft + legal review notice
-- [x] Terms and Conditions (`/terms-and-conditions`) — draft + legal review notice
-- [x] Custom 404
-- [x] Shared templates: PageHero, Breadcrumbs, PageCta, PageSkeleton, LegalDraftNotice
-- [x] Route `loading.tsx` / root `error.tsx`
-- [x] Page SEO via `createPageMetadata`
-- [x] Nav/footer/CTA hrefs wired (appearance unchanged)
-- [x] Design lock: homepage layout/colors/fonts/intro/logo animations not redesigned
+Verified earlier. Routes and templates in place.
+
+---
+
+## Phase 3 — Database & APIs ✅ COMPLETE
+
+- [x] Prisma 7 schema (auth, content, CRM, portal foundation, audit)
+- [x] Enums (roles, publish, lead, project, inquiry, quote, invoice, ticket)
+- [x] Client singleton + env validation + health check
+- [x] Migration `phase3_init` applied
+- [x] Idempotent seed (18 services, demo portfolio/blog/case studies, FAQs, pricing, settings) — no fake testimonials / no admin passwords
+- [x] Public GET APIs + POST `/api/contact` + `/api/quote`
+- [x] Contact & quote forms wired to PostgreSQL (no fake email-sent claims)
+- [x] Dynamic page data from DB with explicit unavailable states
+- [x] Search API (published only)
+- [x] Rate limiting (memory local / Upstash optional) + honeypot + origin check + audit log foundation
+- [x] AGENTS.md design-lock rules
+- [x] README + `.env.example` updated
 
 **Verification (2026-11-30):**
-- `npm run lint` ✅ (0 errors)
+- `prisma validate` ✅
+- `prisma generate` ✅
+- `prisma migrate status` ✅ (up to date)
+- `npm run db:seed` ✅
+- `npm run lint` ✅
 - `npm run typecheck` ✅
-- `npm run build` ✅ — 54 static/partial routes generated
-- Homepage design lock preserved (no layout/color/font/intro redesign)
-- Nav/footer appearance unchanged; href targets updated to live Phase 2 routes
+- `npm run build` ✅
+- `npm run test:phase3` ✅ (health, services≥18, search validation, contact/quote POST, rate limit observed)
+- Design lock: no homepage/intro/logo/nav visual redesign
 
 ---
 
-## Phase 3 — Database & APIs *(NEXT — await approval)*
-
-- Full normalized Prisma schema
-- Migrations, seed with clearly marked demo content
-- Zod-validated Server Actions / Route Handlers
-- Media upload validation stubs; rate-limited public forms
-- Dynamic sitemap, robots.txt, SEO metadata helpers
-
----
-
-## Phase 4 — Auth + Admin CMS
+## Phase 4 — Auth + Admin CMS *(NEXT — await approval)*
 
 - Auth.js; no hardcoded passwords
 - Role-based access
@@ -130,7 +105,7 @@ public/logo/
 
 ## Environment Variables
 
-See `.env.example`. Phase 1–2 only need optional `NEXT_PUBLIC_WHATSAPP_NUMBER` and `NEXT_PUBLIC_APP_URL`.
+See `.env.example`. Phase 3 requires `DATABASE_URL`. Optional: Upstash rate-limit vars, `ADMIN_NOTIFICATION_EMAIL`, Resend (Phase 6).
 
 ---
 
@@ -138,5 +113,6 @@ See `.env.example`. Phase 1–2 only need optional `NEXT_PUBLIC_WHATSAPP_NUMBER`
 
 | Date | Phase | Notes |
 |------|-------|-------|
-| 2026-11-28 | 0 → 1 | Inspected repo; implemented Phase 1; lint/typecheck/build green |
-| 2026-11-30 | 1 → 2 | Public pages, templates, forms, SEO; design lock preserved; awaiting Phase 3 approval |
+| 2026-11-28 | 0 → 1 | Phase 1 complete |
+| 2026-11-30 | 1 → 2 | Phase 2 complete |
+| 2026-11-30 | 2 → 3 | Prisma schema/migrate/seed, public APIs, form persistence; awaiting Phase 4 approval |

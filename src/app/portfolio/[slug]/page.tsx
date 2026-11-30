@@ -6,9 +6,9 @@ import { Container } from "@/components/ui/container";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Reveal } from "@/components/ui/reveal";
 import {
-  getPortfolioBySlug,
-  portfolioProjects,
-} from "@/lib/content";
+  getPublishedPortfolioBySlug,
+  listPublishedPortfolio,
+} from "@/lib/server/content";
 import { createPageMetadata } from "@/lib/seo";
 
 type PortfolioDetailProps = {
@@ -16,37 +16,55 @@ type PortfolioDetailProps = {
 };
 
 export async function generateStaticParams() {
-  return portfolioProjects.map((project) => ({ slug: project.slug }));
+  try {
+    const { items } = await listPublishedPortfolio({ take: 100 });
+    return items.map((project) => ({ slug: project.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: PortfolioDetailProps) {
   const { slug } = await params;
-  const project = getPortfolioBySlug(slug);
-  if (!project) {
+  try {
+    const project = await getPublishedPortfolioBySlug(slug);
+    if (!project) {
+      return createPageMetadata({
+        title: "Project",
+        description: "Portfolio project",
+        noIndex: true,
+      });
+    }
+    return createPageMetadata({
+      title: project.seo?.title || project.title,
+      description: project.seo?.description || project.excerpt,
+      path: `/portfolio/${project.slug}`,
+    });
+  } catch {
     return createPageMetadata({
       title: "Project",
       description: "Portfolio project",
       noIndex: true,
     });
   }
-  return createPageMetadata({
-    title: project.title,
-    description: project.excerpt,
-    path: `/portfolio/${project.slug}`,
-  });
 }
 
 export default async function PortfolioDetailPage({
   params,
 }: PortfolioDetailProps) {
   const { slug } = await params;
-  const project = getPortfolioBySlug(slug);
+  let project;
+  try {
+    project = await getPublishedPortfolioBySlug(slug);
+  } catch {
+    notFound();
+  }
   if (!project) notFound();
 
   return (
     <>
       <PageHero
-        eyebrow={project.category}
+        eyebrow={project.category?.name || "Portfolio"}
         title={project.title}
         description={project.summary}
         crumbs={[
@@ -56,9 +74,9 @@ export default async function PortfolioDetailPage({
         ]}
       >
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <DemoBadge />
+          {project.isDemo ? <DemoBadge /> : null}
           <span className="font-display text-[0.65rem] uppercase tracking-[0.14em] text-muted">
-            {project.year}
+            {project.yearLabel || "—"}
           </span>
         </div>
       </PageHero>
@@ -72,11 +90,11 @@ export default async function PortfolioDetailPage({
                   Media preview
                 </p>
                 <p className="mt-3 max-w-md font-display text-2xl tracking-tight">
-                  {project.mediaLabel}
+                  {project.mediaLabel || "Preview"}
                 </p>
                 <p className="mt-3 max-w-lg text-sm text-muted">
                   Placeholder preview surface. Replace with Cloudinary media in
-                  Phase 3 without changing this page shell.
+                  Phase 6 without changing this page shell.
                 </p>
               </div>
             </div>

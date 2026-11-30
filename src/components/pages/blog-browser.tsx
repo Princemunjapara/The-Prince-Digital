@@ -4,17 +4,30 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Reveal } from "@/components/ui/reveal";
-import { blogArticles, blogCategories, type BlogCategory } from "@/lib/content";
 import { cn } from "@/lib/cn";
 
-export function BlogBrowser() {
+export type BlogBrowserItem = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  readingTime?: string | null;
+  isSample: boolean;
+};
+
+type BlogBrowserProps = {
+  articles: BlogBrowserItem[];
+  categories: string[];
+};
+
+export function BlogBrowser({ articles, categories }: BlogBrowserProps) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<BlogCategory | "All">("All");
+  const [category, setCategory] = useState<string>("All");
   const deferredQuery = useDeferredValue(query);
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return blogArticles.filter((article) => {
+    return articles.filter((article) => {
       const categoryMatch =
         category === "All" || article.category === category;
       const queryMatch =
@@ -24,7 +37,7 @@ export function BlogBrowser() {
         article.category.toLowerCase().includes(q);
       return categoryMatch && queryMatch;
     });
-  }, [category, deferredQuery]);
+  }, [articles, category, deferredQuery]);
 
   return (
     <div>
@@ -53,7 +66,7 @@ export function BlogBrowser() {
         >
           All
         </FilterChip>
-        {blogCategories.map((item) => (
+        {categories.map((item) => (
           <FilterChip
             key={item}
             active={category === item}
@@ -75,9 +88,12 @@ export function BlogBrowser() {
                 className="group grid gap-4 py-8 sm:grid-cols-12 sm:items-start"
               >
                 <div className="sm:col-span-3">
-                  <DemoBadge label="Sample article" />
+                  {article.isSample ? (
+                    <DemoBadge label="Sample article" />
+                  ) : null}
                   <p className="mt-3 font-display text-[0.65rem] uppercase tracking-[0.14em] text-muted">
-                    {article.category} · {article.readingTime}
+                    {article.category}
+                    {article.readingTime ? ` · ${article.readingTime}` : ""}
                   </p>
                 </div>
                 <div className="sm:col-span-9">

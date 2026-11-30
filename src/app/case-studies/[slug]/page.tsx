@@ -4,7 +4,10 @@ import { PageHero } from "@/components/pages/page-hero";
 import { Container } from "@/components/ui/container";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Reveal } from "@/components/ui/reveal";
-import { caseStudies, getCaseStudyBySlug } from "@/lib/content";
+import {
+  getPublishedCaseStudyBySlug,
+  listPublishedCaseStudies,
+} from "@/lib/server/content";
 import { createPageMetadata } from "@/lib/seo";
 
 type CaseStudyPageProps = {
@@ -12,31 +15,49 @@ type CaseStudyPageProps = {
 };
 
 export async function generateStaticParams() {
-  return caseStudies.map((study) => ({ slug: study.slug }));
+  try {
+    const { items } = await listPublishedCaseStudies({ take: 50 });
+    return items.map((study) => ({ slug: study.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: CaseStudyPageProps) {
   const { slug } = await params;
-  const study = getCaseStudyBySlug(slug);
-  if (!study) {
+  try {
+    const study = await getPublishedCaseStudyBySlug(slug);
+    if (!study) {
+      return createPageMetadata({
+        title: "Case study",
+        description: "Case study",
+        noIndex: true,
+      });
+    }
+    return createPageMetadata({
+      title: study.seo?.title || study.title,
+      description: study.seo?.description || study.challenge,
+      path: `/case-studies/${study.slug}`,
+    });
+  } catch {
     return createPageMetadata({
       title: "Case study",
       description: "Case study",
       noIndex: true,
     });
   }
-  return createPageMetadata({
-    title: study.title,
-    description: study.challenge,
-    path: `/case-studies/${study.slug}`,
-  });
 }
 
 export default async function CaseStudyDetailPage({
   params,
 }: CaseStudyPageProps) {
   const { slug } = await params;
-  const study = getCaseStudyBySlug(slug);
+  let study;
+  try {
+    study = await getPublishedCaseStudyBySlug(slug);
+  } catch {
+    notFound();
+  }
   if (!study) notFound();
 
   const sections = [
@@ -58,7 +79,7 @@ export default async function CaseStudyDetailPage({
         ]}
       >
         <div className="mt-6">
-          <DemoBadge />
+          {study.isDemo ? <DemoBadge /> : null}
         </div>
       </PageHero>
 

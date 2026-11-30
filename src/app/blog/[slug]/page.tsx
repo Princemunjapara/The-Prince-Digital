@@ -6,10 +6,10 @@ import { Container } from "@/components/ui/container";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Reveal } from "@/components/ui/reveal";
 import {
-  blogArticles,
-  getArticleBySlug,
-  getRelatedArticles,
-} from "@/lib/content";
+  getPublishedBlogBySlug,
+  listPublishedBlog,
+  listRelatedBlog,
+} from "@/lib/server/content";
 import { createPageMetadata } from "@/lib/seo";
 
 type BlogArticlePageProps = {
@@ -17,37 +17,57 @@ type BlogArticlePageProps = {
 };
 
 export async function generateStaticParams() {
-  return blogArticles.map((article) => ({ slug: article.slug }));
+  try {
+    const { items } = await listPublishedBlog({ take: 100 });
+    return items.map((article) => ({ slug: article.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: BlogArticlePageProps) {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
-  if (!article) {
+  try {
+    const article = await getPublishedBlogBySlug(slug);
+    if (!article) {
+      return createPageMetadata({
+        title: "Article",
+        description: "Blog article",
+        noIndex: true,
+      });
+    }
+    return createPageMetadata({
+      title: article.seo?.title || article.title,
+      description: article.seo?.description || article.excerpt,
+      path: `/blog/${article.slug}`,
+    });
+  } catch {
     return createPageMetadata({
       title: "Article",
       description: "Blog article",
       noIndex: true,
     });
   }
-  return createPageMetadata({
-    title: article.title,
-    description: article.excerpt,
-    path: `/blog/${article.slug}`,
-  });
 }
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  let article;
+  try {
+    article = await getPublishedBlogBySlug(slug);
+  } catch {
+    notFound();
+  }
   if (!article) notFound();
 
-  const related = getRelatedArticles(article.slug);
+  const related = await listRelatedBlog(slug, article.category?.slug).catch(
+    () => [],
+  );
 
   return (
     <>
       <PageHero
-        eyebrow={article.category}
+        eyebrow={article.category?.name || "Blog"}
         title={article.title}
         description={article.excerpt}
         crumbs={[
@@ -57,9 +77,9 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
         ]}
       >
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <DemoBadge label="Sample article" />
+          {article.isSample ? <DemoBadge label="Sample article" /> : null}
           <span className="font-display text-[0.65rem] uppercase tracking-[0.14em] text-muted">
-            {article.readingTime} · {article.publishedLabel}
+            {article.readingTime || "Article"}
           </span>
         </div>
       </PageHero>
@@ -67,8 +87,8 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
       <article className="bg-background py-16 sm:py-24">
         <Container>
           <div className="mx-auto max-w-3xl space-y-6">
-            {article.body.map((paragraph, index) => (
-              <Reveal key={paragraph} delay={index * 0.04}>
+            {article.body.map((paragraph) => (
+              <Reveal key={paragraph}>
                 <p className="text-base leading-relaxed text-muted sm:text-lg">
                   {paragraph}
                 </p>
@@ -89,7 +109,9 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                   >
                     {item.title}
                   </Link>
-                  <p className="mt-1 text-sm text-muted">{item.category}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {item.category?.name}
+                  </p>
                 </li>
               ))}
             </ul>

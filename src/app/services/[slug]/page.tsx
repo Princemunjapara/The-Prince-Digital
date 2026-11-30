@@ -6,7 +6,10 @@ import { PageHero } from "@/components/pages/page-hero";
 import { Container } from "@/components/ui/container";
 import { Reveal } from "@/components/ui/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { getAllServices, getServiceBySlug } from "@/lib/content";
+import {
+  getPublishedServiceBySlug,
+  listPublishedServices,
+} from "@/lib/server/content";
 import { createPageMetadata } from "@/lib/seo";
 
 type ServicePageProps = {
@@ -14,30 +17,52 @@ type ServicePageProps = {
 };
 
 export async function generateStaticParams() {
-  return getAllServices().map((service) => ({ slug: service.slug }));
+  try {
+    const { items } = await listPublishedServices({ take: 100 });
+    return items.map((service) => ({ slug: service.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: ServicePageProps) {
   const { slug } = await params;
-  const service = getServiceBySlug(slug);
-  if (!service) {
+  try {
+    const service = await getPublishedServiceBySlug(slug);
+    if (!service) {
+      return createPageMetadata({
+        title: "Service",
+        description: "Service detail",
+        noIndex: true,
+      });
+    }
+    return createPageMetadata({
+      title: service.seo?.title || service.title,
+      description: service.seo?.description || service.summary,
+      path: `/services/${service.slug}`,
+    });
+  } catch {
     return createPageMetadata({
       title: "Service",
       description: "Service detail",
       noIndex: true,
     });
   }
-  return createPageMetadata({
-    title: service.title,
-    description: service.summary,
-    path: `/services/${service.slug}`,
-  });
 }
 
 export default async function ServiceDetailPage({ params }: ServicePageProps) {
   const { slug } = await params;
-  const service = getServiceBySlug(slug);
+  let service;
+  try {
+    service = await getPublishedServiceBySlug(slug);
+  } catch {
+    notFound();
+  }
   if (!service) notFound();
+
+  const faqs = Array.isArray(service.faqs)
+    ? (service.faqs as { question: string; answer: string }[])
+    : [];
 
   return (
     <>
@@ -110,7 +135,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
               <SectionHeading eyebrow="FAQ" title="Common questions." />
             </Reveal>
             <div className="lg:col-span-8">
-              <FaqList items={service.faqs} />
+              <FaqList items={faqs} />
             </div>
           </div>
         </Container>

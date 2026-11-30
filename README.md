@@ -1,37 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Prince Digital
 
-## Getting Started
+Where Creativity Meets Technology. — Surat-based creative, digital, and technology studio website.
 
-First, run the development server:
+**Stack:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Prisma 7 · PostgreSQL · Zod · React Hook Form
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env
+# Set DATABASE_URL to a PostgreSQL connection string
+npm run db:migrate
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database (Phase 3)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Prisma 7 with `@prisma/adapter-pg` and a PostgreSQL TCP URL.
 
-## Learn More
+| Command | Purpose |
+|---------|---------|
+| `npm run db:generate` | Generate Prisma Client into `src/generated/prisma` |
+| `npm run db:migrate` | Create/apply migrations (dev) |
+| `npm run db:migrate:deploy` | Apply migrations (CI/production) |
+| `npm run db:seed` | Upsert demo/sample content (no fake testimonials) |
+| `npm run db:validate` | Validate schema |
+| `npm run db:studio` | Prisma Studio |
 
-To learn more about Next.js, take a look at the following resources:
+Seed is idempotent via upserts. It does **not** delete production data or create admin passwords.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Public API endpoints
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/api/health` | DB health check |
+| GET | `/api/services` | Published services (+ pagination/search) |
+| GET | `/api/services/[slug]` | Published service detail |
+| GET | `/api/portfolio` | Published portfolio |
+| GET | `/api/portfolio/[slug]` | Portfolio detail |
+| GET | `/api/categories` | Categories (`?type=`) |
+| GET | `/api/blog` | Published articles |
+| GET | `/api/blog/[slug]` | Article + related |
+| GET | `/api/case-studies` | Published case studies |
+| GET | `/api/case-studies/[slug]` | Case study detail |
+| GET | `/api/pricing` | Pricing packages |
+| GET | `/api/testimonials` | Verified + published only (seed creates none) |
+| GET | `/api/faqs` | Published FAQs |
+| GET | `/api/settings` | Public site settings |
+| GET | `/api/search?q=` | Cross-content search (published only) |
+| POST | `/api/contact` | Contact inquiry → Inquiry + Lead |
+| POST | `/api/quote` | Quote request → Quote + Inquiry + Lead |
 
-## Deploy on Vercel
+Standard response shape:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```json
+{ "ok": true, "data": {}, "meta": { "page": 1, "pageSize": 12, "total": 0 } }
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-"# The-Prince-Digital" 
+```json
+{ "ok": false, "error": { "code": "VALIDATION_ERROR", "message": "…" } }
+```
+
+## Forms
+
+`/contact` and `/get-a-quote` submit to the APIs above. Success means **saved in PostgreSQL**. Email is only claimed when Resend is configured (Phase 6).
+
+## Security notes
+
+- Zod validation on public POST bodies
+- Honeypot field `website`
+- Same-origin check on form posts
+- Rate limiting (Upstash when configured; otherwise in-memory for local/dev)
+- Public APIs never return drafts, CRM notes, auth records, or secrets
+- Admin/auth CRUD reserved for Phase 4
+
+## Design lock
+
+Do not redesign existing pages, intro loader, logo, animations, or nav/footer appearance. See `AGENTS.md`.
+
+## Scripts
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:phase3   # requires `npm run dev` against a seeded DB
+```

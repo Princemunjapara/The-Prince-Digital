@@ -6,13 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import {
   budgetOptions,
-  formatInquiryBody,
   inquirySchema,
   serviceOptions,
   timelineOptions,
   type InquiryValues,
 } from "@/lib/forms";
-import { SITE, getWhatsAppUrl } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 
 type InquiryFormProps = {
@@ -21,17 +19,23 @@ type InquiryFormProps = {
   defaultServices?: string[];
 };
 
+type SubmitState =
+  | { kind: "idle" }
+  | { kind: "success"; message: string }
+  | { kind: "error"; message: string };
+
 export function InquiryForm({
   intent = "contact",
   className,
   defaultServices = [],
 }: InquiryFormProps) {
-  const [status, setStatus] = useState<"idle" | "validated">("idle");
+  const [status, setStatus] = useState<SubmitState>({ kind: "idle" });
   const {
     register,
     handleSubmit,
     control,
     setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<InquiryValues>({
     resolver: zodResolver(inquirySchema),
@@ -56,21 +60,69 @@ export function InquiryForm({
     setValue("services", next, { shouldValidate: true });
   };
 
-  const onSubmit = handleSubmit((values) => {
-    const body = formatInquiryBody(values);
-    const subject =
-      intent === "quote"
-        ? `Quote request from ${values.fullName}`
-        : `Contact inquiry from ${values.fullName}`;
+  const onSubmit = handleSubmit(async (values, event) => {
+    setStatus({ kind: "idle" });
+    const endpoint = intent === "quote" ? "/api/quote" : "/api/contact";
+    const form = event?.target as HTMLFormElement | undefined;
+    const honeypot =
+      form?.querySelector<HTMLInputElement>('input[name="website"]')?.value ??
+      "";
 
-    const whatsapp = getWhatsAppUrl(`Hello ${SITE.name},\n\n${body}`);
-    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(
-      subject,
-    )}&body=${encodeURIComponent(body)}`;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...values, website: honeypot }),
+      });
 
-    // Honest interim handoff only — no fake “email sent” claim.
-    window.open(whatsapp ?? mailto, "_blank", "noopener,noreferrer");
-    setStatus("validated");
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        data?: {
+          reference?: string | null;
+          emailQueued?: boolean;
+          emailNote?: string;
+        };
+        error?: { message?: string };
+      };
+
+      if (!response.ok || !payload.ok) {
+        setStatus({
+          kind: "error",
+          message:
+            payload.error?.message ||
+            "Submission failed. Please try again in a moment.",
+        });
+        return;
+      }
+
+      const reference = payload.data?.reference;
+      const emailNote = payload.data?.emailQueued
+        ? "Admin email notification was accepted by the mail provider."
+        : payload.data?.emailNote ||
+          "Saved to the database. Email delivery is not configured yet.";
+
+      setStatus({
+        kind: "success",
+        message: reference
+          ? `Quote request saved. Reference ${reference}. ${emailNote}`
+          : `Inquiry saved. ${emailNote}`,
+      });
+      reset({
+        fullName: "",
+        email: "",
+        phone: "",
+        company: "",
+        services: defaultServices,
+        budget: "",
+        timeline: "",
+        description: "",
+      });
+    } catch {
+      setStatus({
+        kind: "error",
+        message: "Network error. Your message was not saved.",
+      });
+    }
   });
 
   return (
@@ -82,6 +134,17 @@ export function InquiryForm({
       )}
       noValidate
     >
+      {/* Honeypot — visually hidden */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        className="hidden"
+        aria-hidden
+        defaultValue=""
+      />
+
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           id="fullName"
@@ -207,12 +270,26 @@ export function InquiryForm({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Preparing…" : intent === "quote" ? "Request quote" : "Send inquiry"}
+          {isSubmitting
+            ? "Saving…"
+            : intent === "quote"
+              ? "Request quote"
+              : "Send inquiry"}
         </Button>
-        <p className="text-xs text-muted" role="status">
-          {status === "validated"
-            ? "Validated locally — opening mail or WhatsApp. Server inbox arrives in Phase 3."
-            : "Validated locally · no fake success states · Phase 3 will store submissions."}
+        <p
+          className={cn(
+            "text-xs",
+            status.kind === "error"
+              ? "text-red-600 dark:text-red-400"
+              : "text-muted",
+          )}
+          role="status"
+        >
+          {status.kind === "success"
+            ? status.message
+            : status.kind === "error"
+              ? status.message
+              : "Submissions are stored in PostgreSQL. Email send requires Resend (Phase 6)."}
         </p>
       </div>
     </form>

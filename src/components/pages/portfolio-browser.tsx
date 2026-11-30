@@ -4,21 +4,35 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Reveal } from "@/components/ui/reveal";
-import {
-  portfolioCategories,
-  portfolioProjects,
-  type PortfolioCategory,
-} from "@/lib/content";
 import { cn } from "@/lib/cn";
 
-export function PortfolioBrowser() {
+export type PortfolioBrowserItem = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  yearLabel?: string | null;
+  mediaLabel?: string | null;
+  tags: string[];
+  isDemo: boolean;
+};
+
+type PortfolioBrowserProps = {
+  projects: PortfolioBrowserItem[];
+  categories: string[];
+};
+
+export function PortfolioBrowser({
+  projects,
+  categories,
+}: PortfolioBrowserProps) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<PortfolioCategory | "All">("All");
+  const [category, setCategory] = useState<string>("All");
   const deferredQuery = useDeferredValue(query);
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return portfolioProjects.filter((project) => {
+    return projects.filter((project) => {
       const categoryMatch =
         category === "All" || project.category === category;
       const queryMatch =
@@ -29,7 +43,7 @@ export function PortfolioBrowser() {
         project.category.toLowerCase().includes(q);
       return categoryMatch && queryMatch;
     });
-  }, [category, deferredQuery]);
+  }, [category, deferredQuery, projects]);
 
   return (
     <div>
@@ -58,7 +72,7 @@ export function PortfolioBrowser() {
         >
           All
         </FilterChip>
-        {portfolioCategories.map((item) => (
+        {categories.map((item) => (
           <FilterChip
             key={item}
             active={category === item}
@@ -83,14 +97,14 @@ export function PortfolioBrowser() {
               >
                 <div className="flex aspect-[4/3] items-end bg-surface p-5 editorial-grid">
                   <span className="font-display text-[0.65rem] uppercase tracking-[0.16em] text-muted">
-                    {project.mediaLabel}
+                    {project.mediaLabel || "Media preview"}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <DemoBadge />
+                    {project.isDemo ? <DemoBadge /> : <span />}
                     <span className="font-display text-[0.65rem] uppercase tracking-[0.14em] text-muted">
-                      {project.year}
+                      {project.yearLabel || "—"}
                     </span>
                   </div>
                   <h2 className="mt-4 font-display text-xl tracking-tight group-hover:opacity-80">
